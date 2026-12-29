@@ -92,8 +92,8 @@ function refresh(){
 }
 function pace(){
   if(nowKey<first){const d=daysTo(monthDate(first));return `Starts in ${d} day${d===1?'':'s'}, on 1 ${FULL[+first.slice(5)-1]}`}
-  const due=dated.filter(m=>m.key<nowKey).flatMap(monthKeys), n=due.length-cnt(due);
-  return n?`${n} item${n===1?'':'s'} left from past months`:'On track, nothing overdue';
+  const n=cnt(monthKeys(month(thisMonth)));
+  return n?`${n} thing${n===1?'':'s'} done this month. Nicely steady.`:'A fresh page. Start wherever feels easy.';
 }
 
 /* ---- Dashboard ---- */
@@ -146,10 +146,9 @@ function insights(){
   const day=i=>{const d=new Date(today);d.setDate(d.getDate()-i);return d}, at=i=>S.days[iso(day(i))]||0;
   let streak=0; for(let i=at(0)?0:1;at(i);i++)streak++;
   const week=[6,5,4,3,2,1,0].map(i=>[day(i).toLocaleDateString('en',{weekday:'short'}),at(i)]), max=Math.max(4,...week.map(w=>w[1])), sum=week.reduce((n,w)=>n+w[1],0);
-  const left=allKeys().length-cnt(allKeys()), from=Math.max(today,monthDate(first)), days=Math.max(1,Math.round((monthDate(last)-from)/864e5));
   return `<div class="widgets"><div><span>${icon('flame')}Streak</span><b class="num">${streak}</b><small>day${streak===1?'':'s'} in a row</small></div>
   <div><span>${icon('check')}Done today</span><b class="num">${at(0)}</b><small>${sum} in the last 7 days</small></div>
-  <div><span>${icon('target')}Pace needed</span><b class="num">${(left/days).toFixed(1)}</b><small>items a day to finish by May 2028</small></div>
+  <div><span>${icon('sprout')}Done so far</span><b class="num">${cnt(allKeys())}</b><small>every one of them counts</small></div>
   <div class="week"><span>Last 7 days</span><div>${week.map(([d,n])=>`<i title="${d}: ${n} done"><s style="height:${n?Math.max(8,100*n/max):3}%"></s><small>${d.slice(0,1)}</small></i>`).join('')}</div></div></div>`;
 }
 function chart(){
@@ -177,16 +176,16 @@ function roadmap(){
   ${monthBar()}
   <section id="chapters">${chapters()}</section>
   <section id="month">${monthView()}</section>
-  <section><div class="sec"><h2>Your journal</h2><p>Newest page first.</p></div><div id="journal">${journal()}</div></section>
+  <section><div class="sec jhead"><div><h2>Your journal</h2><p>Newest page first.</p></div><svg class="moon" viewBox="0 0 96 52" aria-hidden="true"><path d="M70 6a11 11 0 1 0 12 16 9 9 0 0 1-12-16z"/><path d="M4 48l24-22 14 13 11-9 24 18M2 48h92"/></svg></div><div id="journal">${journal()}</div></section>
   <section><div class="sec"><h2>Your progress</h2></div><div id="insights">${insights()}</div>
   <div class="legend"><span>Planned each month</span><span>Done</span></div>${chart()}</section></div>`;
 }
 // Changing month swaps only what depends on it, so the chapters can glide.
 function pick(k,from){
-  const same=page(k)===page(sel); sel=k;
+  const same=page(k)===page(sel), back=D.months.findIndex(m=>m.key===k)<D.months.findIndex(m=>m.key===sel); sel=k;
   if(!same)$('#chapters').innerHTML=chapters();
   $$('#main [data-m]').forEach(b=>b.dataset.m===k?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
-  season(); $('#month').innerHTML=monthView(); replay($('#month')); refresh(); centre();
+  season(); const v=$('#month'); v.innerHTML=monthView(); v.classList.remove('next','prev'); void v.offsetWidth; v.classList.add(back?'prev':'next'); refresh(); centre();
   if(from)$('#month').scrollIntoView({behavior:calm()?'auto':'smooth'});
 }
 function centre(){const r=$('#months'),c=$('#months [aria-current]');if(r)r.scrollTo({left:c.offsetLeft-r.clientWidth/2+c.offsetWidth/2,behavior:calm()?'auto':'smooth'})}
