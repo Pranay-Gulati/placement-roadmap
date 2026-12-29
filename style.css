@@ -25,8 +25,8 @@ nav a.on{color:var(--tx);border-color:var(--acc)}
 .node{width:220px;text-align:left;padding:10px 12px;border-radius:10px;border:2px solid var(--line)}
 .node:hover{border-color:var(--acc)}.node.done{border-color:var(--ok)}.node.late{border-color:var(--warn)}
 .node small{color:var(--mut);display:block}
-#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:18px;box-shadow:-8px 0 30px #0006;z-index:5}
-label.step{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:18px;box-shadow:-8px 0 30px #0006;z-index:5}
+label.step{display:flex;gap:10px;cursor:pointer;align-items:flex-start}#drawer .row{flex-wrap:nowrap;align-items:flex-start}#drawer .row .grow{min-width:0}details.more{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}details.more summary{cursor:pointer}
 input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--ok);margin-top:3px}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:0 9px;font-size:12px;color:var(--mut);margin:2px 3px 2px 0}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:8px 12px}
