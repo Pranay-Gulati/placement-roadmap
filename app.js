@@ -1,6 +1,6 @@
 (()=>{
 const D=window.DATA, $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s), KEY='roadmap-v1';
-let S={done:{},star:{},days:{},theme:''};
+let S={done:{},star:{},days:{},log:{},theme:''};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const notice=t=>{$('#notice').textContent=t;$('#notice').hidden=!t};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){notice('Progress could not be saved in this browser. Use Backup to export it before you leave.')}};
@@ -31,11 +31,12 @@ const topicsOf=m=>D.topics.filter(t=>t.month===m.key), probsOf=m=>D.problems.fil
 const monthKeys=m=>[...topicsOf(m).flatMap(stepKeys),...probKeys(probsOf(m))];
 const allKeys=()=>[...D.topics.filter(t=>t.month!=='elective').flatMap(stepKeys),...probKeys(D.problems),...D.projects.flatMap(stepKeys)];
 
-// Every month has its own icon and colour: [icon, dark-theme colour, light-theme colour]
-const LOOK={'2027-01':['sunrise','#b3a4f0','#6a55c2'],'2027-02':['layers','#dba4d8','#a0459a'],'2027-03':['chart-scatter','#9bb0f4','#3f5cc4'],'2027-04':['container','#8cc9de','#1f7a99'],'2027-05':['git-branch','#9fd6bb','#24805a'],
-'2027-06':['brain','#e3a9b8','#ae3f60'],'2027-07':['book-open','#e2c08f','#8f6212'],'2027-08':['bot','#b3a4f0','#6a55c2'],'2027-09':['monitor','#8cc9de','#1f7a99'],'2027-10':['database','#9bb0f4','#3f5cc4'],
-'2027-11':['coffee','#e2c08f','#8f6212'],'2027-12':['network','#9fd6bb','#24805a'],'2028-01':['cloud','#9bb0f4','#3f5cc4'],'2028-02':['puzzle','#dba4d8','#a0459a'],'2028-03':['boxes','#8cc9de','#1f7a99'],
-'2028-04':['shield','#e3a9b8','#ae3f60'],'2028-05':['trophy','#e2c08f','#8f6212'],elective:['sparkles','#b3a4f0','#6a55c2']};
+// Every month has its own season: [icon, dark-theme colour, light-theme colour, season]
+const WINTER=['#a99bcb','#5f4f8c'], UME=['#c99ab8','#86466c'], SAKURA=['#dfadbd','#96465f'], LEAF=['#a9c4a0','#43693b'], FUJI=['#b3a6dc','#574794'];
+const LOOK={'2027-01':['sunrise',...WINTER,'Deep winter, first light'],'2027-02':['layers',...UME,'Late winter, plum blossom'],'2027-03':['chart-scatter',...SAKURA,'Spring, sakura'],'2027-04':['container',...LEAF,'Fresh leaves'],'2027-05':['git-branch',...FUJI,'Early summer, wisteria'],
+'2027-06':['brain','#98a8d6','#40528f','Rainy season, hydrangea'],'2027-07':['book-open','#8bb3c9','#2a607a','High summer, indigo'],'2027-08':['bot','#d3ad96','#85503a','Late summer, long dusk'],'2027-09':['monitor','#d6c291','#715b22','Moon viewing'],'2027-10':['database','#d8a287','#8c4a2c','Autumn, persimmon'],
+'2027-11':['coffee','#cf9595','#8c3e46','Red maples'],'2027-12':['network','#93bcab','#2c6452','Winter pine'],'2028-01':['cloud','#c6bba6','#665c48','New year, clear sky'],'2028-02':['puzzle',...UME,'Plum blossom again'],'2028-03':['boxes',...SAKURA,'Sakura again'],
+'2028-04':['shield',...LEAF,'Fresh leaves'],'2028-05':['trophy',...FUJI,'Wisteria, the arrival'],elective:['sparkles','#a5a4bb','#54536a','Any season']};
 const look=k=>LOOK[k]||LOOK.elective, tint=k=>`--c:light-dark(${look(k)[2]},${look(k)[1]})`;
 const TRACK={Core:'code',Tools:'terminal','AI/ML':'brain','Cloud & DevOps':'cloud','Core CS':'cpu',Data:'database',GenAI:'sparkles',Development:'monitor',Placement:'briefcase','System Design':'network',Elective:'puzzle'};
 const LINES=['One steady step today beats ten planned for tomorrow.','You do not need to finish everything. You need to keep showing up.','Start with the smallest task. Momentum will do the rest.','Understanding one problem well counts for more than skimming five.','Slow is fine. Stopped is the only thing to avoid.','Build it, break it, fix it. That is the learning.','Future you, in the interview room, will be glad you did this.'];
@@ -57,6 +58,7 @@ function span(p){ // "Aug 2027 to Jan 2028" gives its first and last month keys
   return [a,x[3]?k(x[3],x[4]):a];
 }
 
+const season=()=>document.documentElement.style.setProperty('--season',`light-dark(${look(sel)[2]},${look(sel)[1]})`);
 let sel=thisMonth, filter='all', query='';
 const open=new Set();
 
@@ -102,7 +104,7 @@ function nextItems(m){
 }
 function hero(){
   const all=allKeys(), focus=nextItems(month(thisMonth))[0], h=now.getHours();
-  return `<section class="hero"><div><h1>${h<5||h>=17?'Good evening':h<12?'Good morning':'Good afternoon'}, Pranay</h1><p class="motto">${LINES[Math.round(today/864e5)%LINES.length]}</p>
+  return `<section class="hero"><div><p class="tagline"><b lang="ja">静かに、着実に。</b><span>Quietly, steadily.</span></p><h1>${h<5||h>=17?'Good evening':h<12?'Good morning':'Good afternoon'}, Pranay</h1><p class="motto">${LINES[Math.round(today/864e5)%LINES.length]}</p>
   <dl class="facts"><div><dt>Days until placements</dt><dd class="num">${daysTo(monthDate(last))}</dd></div><div><dt>Current focus</dt><dd class="focus">${focus?`<button type="button" data-open="${esc(focus.d)}">${esc(focus.from.replace('DSA: ',''))}${icon('arrow-right')}</button>`:'This month is complete'}</dd></div></dl>
   <p class="status"><i></i>${pace()}</p></div>
   <div class="total"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--g1)"/><stop offset="1" stop-color="var(--g2)"/></linearGradient></defs><circle class="dots" cx="100" cy="100" r="96"/><circle class="track" cx="100" cy="100" r="84"/><circle class="val" data-r="${group(all)}" cx="100" cy="100" r="84" pathLength="100"/></svg><div><b id="overall" class="num"></b><span>overall progress</span><small>${count(all)} done</small></div></div></section>`;
@@ -127,7 +129,7 @@ function feature(m){
 function monthView(){
   const m=month(sel), ts=topicsOf(m), qs=probsOf(m), pats=[...new Set(qs.map(x=>x.p))];
   const parts=[['Topics',ts.flatMap(stepKeys)],['DSA',probKeys(qs)]].filter(p=>p[1].length);
-  return `<div class="month" style="${tint(m.key)}"><div><div class="sec mhead"><span class="ficon">${icon(look(m.key)[0])}</span><div><h2>${m.key==='elective'?'Anytime':monthName(m)+' '+m.key.slice(0,4)}</h2><p>${esc(m.goal)}</p></div></div>
+  return `<div class="month" style="${tint(m.key)}"><div><div class="sec mhead"><span class="ficon">${icon(look(m.key)[0])}</span><div><p class="season">${look(m.key)[3]}</p><h2>${m.key==='elective'?'Anytime':monthName(m)+' '+m.key.slice(0,4)}</h2><p>${esc(m.goal)}</p></div></div>
   ${feature(m)}
   ${ts.length?`<h3 class="kicker">Topics</h3><div class="tiles">${ts.map(t=>`<button type="button" class="tile" data-open="t|${esc(t.id)}">${ring(stepKeys(t),icon(TRACK[t.track]||'code'))}<span><b>${esc(t.title)}</b><small>${esc(t.track)}</small></span>${count(stepKeys(t))}</button>`).join('')}</div>`:''}
   ${qs.length?`<h3 class="kicker">DSA practice</h3><div class="lines">${pats.map(p=>{const ks=probKeys(qs.filter(x=>x.p===p));return `<button type="button" class="line" data-open="q|${m.key}|${esc(p)}"><b>${esc(p)}</b>${bar(ks)}${count(ks)}${icon('chevron-right')}</button>`}).join('')}</div>`:''}
@@ -157,12 +159,25 @@ function chart(){
   return `<div class="chart"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".35"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path fill="url(#fill)" d="${line(plan)}L${x(n-1)} 200L${x(0)} 200Z"/><path class="plan" d="${line(plan)}"/><path class="did" d="${line(done)}"/></svg>
   <div class="hit">${dated.map((m,i)=>{const tip=`${m.label}: ${done[i]} of ${plan[i]} done`;return `<button type="button" data-m="${m.key}" ${m.key===sel?'aria-current="true"':''} class="${i<3?'lo':i>n-4?'hi':''}" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span>${m.label.slice(0,1)}</span></button>`}).join('')}</div></div>`;
 }
+const nameOf=k=>{
+  if(k.startsWith('q:'))return D.problems.find(x=>'q:'+x.id===k)?.t;
+  const i=k.lastIndexOf(':'), o=D.topics.find(t=>t.id===k.slice(0,i))||D.projects.find(p=>p.id===k.slice(0,i)); return o?.steps[+k.slice(i+1)];
+};
+function journal(){
+  const entry=(date,sub,title,text,faint)=>`<li class="${faint?'faint':''}"><time>${date}<small>${sub}</small></time><div><b>${title}</b><p>${text}</p></div></li>`;
+  const days=Object.keys(S.days).sort().reverse().slice(0,7).map(d=>{
+    const x=new Date(d+'T00:00'), names=(S.log[d]||[]).map(nameOf).filter(Boolean), n=S.days[d];
+    return entry(x.getDate()+' '+FULL[x.getMonth()].slice(0,3),x.toLocaleDateString('en',{weekday:'long'}),`${n} step${n===1?'':'s'}, quietly done`,esc(names.slice(-3).join(' · '))+(names.length>3?` and ${names.length-3} more`:''));
+  });
+  return `<ol class="journal">${entry('May',last.slice(0,4),'Placement ready','The page you are writing towards.',true)}${days.join('')||entry('Today','a blank page','Your first entry is waiting','Tick one thing and it appears here.',true)}${entry('1 Jan',first.slice(0,4),'The journey begins',esc(month(first).title),nowKey<first)}</ol>`;
+}
 function roadmap(){
   return `<div class="wrap">${hero()}
   <section><div class="sec"><h2>The road to placement ready</h2></div>${stages()}</section>
   ${monthBar()}
   <section id="chapters">${chapters()}</section>
   <section id="month">${monthView()}</section>
+  <section><div class="sec"><h2>Your journal</h2><p>Newest page first.</p></div><div id="journal">${journal()}</div></section>
   <section><div class="sec"><h2>Your progress</h2></div><div id="insights">${insights()}</div>
   <div class="legend"><span>Planned each month</span><span>Done</span></div>${chart()}</section></div>`;
 }
@@ -171,7 +186,7 @@ function pick(k,from){
   const same=page(k)===page(sel); sel=k;
   if(!same)$('#chapters').innerHTML=chapters();
   $$('#main [data-m]').forEach(b=>b.dataset.m===k?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
-  $('#month').innerHTML=monthView(); replay($('#month')); refresh(); centre();
+  season(); $('#month').innerHTML=monthView(); replay($('#month')); refresh(); centre();
   if(from)$('#month').scrollIntoView({behavior:calm()?'auto':'smooth'});
 }
 function centre(){const r=$('#months'),c=$('#months [aria-current]');if(r)r.scrollTo({left:c.offsetLeft-r.clientWidth/2+c.offsetWidth/2,behavior:calm()?'auto':'smooth'})}
@@ -249,7 +264,7 @@ const view=()=>views[location.hash.slice(1)]?location.hash.slice(1):'roadmap';
 const replay=e=>{e.classList.remove('enter');void e.offsetWidth;e.classList.add('enter')};
 function render(){
   const d=$('#drawer'); document.body.append($('#toast')); if(d.open)d.close();
-  d.innerHTML=''; groups=[]; shown=null;
+  d.innerHTML=''; groups=[]; shown=null; season();
   $('#main').innerHTML=views[view()](); refresh(); centre();
   $$('#nav a').forEach(a=>{const on=a.hash==='#'+view();a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
 }
@@ -267,9 +282,9 @@ function toast(text,ic='check',big){
 }
 function sparks(){
   if(calm())return;
-  for(let i=0;i<34;i++){const e=document.createElement('i');e.className='spark';
-    e.style.cssText=`left:${50+(Math.random()-.5)*50}vw;--x:${(Math.random()-.5)*160}px;--y:${-180-Math.random()*320}px;--s:${3+Math.random()*5}px;animation-delay:${Math.random()*.5}s`;
-    layer().append(e);setTimeout(()=>e.remove(),2600)}
+  for(let i=0;i<18;i++){const e=document.createElement('i');e.className='spark';
+    e.style.cssText=`left:${10+Math.random()*80}vw;--x:${(Math.random()-.5)*220}px;--y:${50+Math.random()*45}vh;--s:${8+Math.random()*7}px;animation-delay:${Math.random()*1.4}s`;
+    layer().append(e);setTimeout(()=>e.remove(),6600)}
 }
 function cheer(k){
   const q=k.startsWith('q:'), t=D.topics.find(t=>stepKeys(t).includes(k)), p=D.projects.find(p=>stepKeys(p).includes(k)), pr=q&&D.problems.find(x=>'q:'+x.id===k);
@@ -302,7 +317,7 @@ document.addEventListener('click',e=>{
   if(q('#import'))return $('#file').click();
   if(el=q('#reset')){
     if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Tap again to delete all progress';return}
-    S.done={};S.star={};S.days={};save();render();notice('All progress in this browser was deleted.');
+    S.done={};S.star={};S.days={};S.log={};save();render();notice('All progress in this browser was deleted.');
   }
 });
 document.addEventListener('change',async e=>{
@@ -311,11 +326,12 @@ document.addEventListener('change',async e=>{
     const k=t.dataset.k, d=iso(new Date());
     t.checked?S.done[k]=1:delete S.done[k];
     S.days[d]=Math.max(0,(S.days[d]||0)+(t.checked?1:-1)); if(!S.days[d])delete S.days[d];
+    S.log[d]=(S.log[d]||[]).filter(x=>x!==k); if(t.checked)S.log[d].push(k); if(!S.log[d].length)delete S.log[d];
     save(); $$(`[data-k="${CSS.escape(k)}"]`).forEach(c=>c.checked=t.checked); refresh();
     if(t.checked){t.closest('.row')?.classList.add('just');cheer(k)}
-    if($('#insights')){$('#insights').innerHTML=insights();const n=document.createElement('div');n.innerHTML=chart();$('.chart').replaceWith(n.firstChild);setTimeout(()=>{if($('#next'))$('#next').innerHTML=upNext()},650)}
+    if($('#insights')){$('#journal').innerHTML=journal();$('#insights').innerHTML=insights();const n=document.createElement('div');n.innerHTML=chart();$('.chart').replaceWith(n.firstChild);setTimeout(()=>{if($('#next'))$('#next').innerHTML=upNext()},650)}
   }
-  else if(t.id==='file'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.done||typeof j.done!=='object')throw 0;S.done=j.done;S.star=j.star||{};S.days=j.days||{};save();render();notice('Progress imported.')}catch(x){notice('That file is not a progress export.')}}
+  else if(t.id==='file'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.done||typeof j.done!=='object')throw 0;S.done=j.done;S.star=j.star||{};S.days=j.days||{};S.log=j.log||{};save();render();notice('Progress imported.')}catch(x){notice('That file is not a progress export.')}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;relist()}});
 document.addEventListener('toggle',e=>{const p=e.target.dataset&&e.target.dataset.pat;if(p&&!query)e.target.open?open.add(p):open.delete(p)},true);
