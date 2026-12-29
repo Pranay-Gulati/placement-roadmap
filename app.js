@@ -34,7 +34,7 @@ const link=(u,t,about='')=>u?`<a class="go" href="${esc(u)}" target="_blank" rel
 function refresh(){
   $$('[data-n]').forEach(e=>{const g=groups[e.dataset.n],c=cnt(g);e.textContent=c+'/'+g.length;e.classList.toggle('full',c===g.length)});
   $$('[data-w]').forEach(e=>e.style.width=pct(groups[e.dataset.w])+'%');
-  $$('[data-p]').forEach(e=>e.style.setProperty('--p',pct(groups[e.dataset.p])+'%'));
+  $$('[data-p]').forEach(e=>{const v=pct(groups[e.dataset.p]);e.style.setProperty('--p',v+'%');e.classList.toggle('full',v===100);if(e.classList.contains('big'))e.textContent=Math.round(v)+'%'});
   const p=$('#pace'); if(p)p.innerHTML=pace().map((t,i)=>i?`<small>${t}</small>`:`<b>${t}</b>`).join('');
 }
 function pace(){
@@ -46,19 +46,17 @@ function pace(){
   return n?[`${n} item${n===1?'':'s'} behind`,'From months already over']:['On track','Nothing overdue'];
 }
 
-const HILLS=`<svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--hill1)" d="M0 170C90 120 150 60 250 90S400 170 500 130 660 20 780 50s150 110 240 90 130-60 180-70V300H0Z"/><path fill="var(--hill2)" d="M0 240c110-50 190-70 300-40s200 50 330 10 220-80 330-40 160 60 240 30V300H0Z"/></svg>`;
-const coach=x=>`<g transform="translate(${x})"><rect width="146" height="37" y="6" fill="#f7f5f2"/><rect width="146" height="13" y="13" fill="#1b2a49"/><rect width="146" height="5" y="33" fill="#e0592a"/><path d="M12 11h13v28H12zM121 11h13v28h-13z" fill="#dcd7d2"/><path d="M15 14h7v10h-7zM124 14h7v10h-7z" fill="#1b2a49"/><path d="M0 38h146v5H0z" fill="#0002"/><path d="M14 43h34v5H14zM98 43h34v5H98z" fill="#2a2426"/><g fill="#4c4547"><circle cx="22" cy="50" r="5"/><circle cx="40" cy="50" r="5"/><circle cx="106" cy="50" r="5"/><circle cx="124" cy="50" r="5"/></g></g>`;
-const NOSE=`<svg class="train" viewBox="28 0 302 56" aria-hidden="true">${coach(30)}<path d="M178 6h72c32 0 56 14 76 31 3 3 2 6-3 6H178z" fill="#f7f5f2"/><path d="M262 12c18 3 32 9 44 18h-32c-8 0-12-4-12-10z" fill="#1b2a49"/><path d="M178 13h74v13h-74z" fill="#1b2a49"/><path d="M178 33h139l7 5H178z" fill="#e0592a"/><path d="M178 38h149c1 3-1 5-4 5H178z" fill="#0002"/><path d="M190 43h34v5h-34zM264 43h34v5h-34z" fill="#2a2426"/><g fill="#4c4547"><circle cx="198" cy="50" r="5"/><circle cx="216" cy="50" r="5"/><circle cx="272" cy="50" r="5"/><circle cx="290" cy="50" r="5"/></g></svg>`;
-
 function stepRows(id,steps,links){
   return steps.map((s,i)=>{const [a,v]=(links&&links[i])||[];
     return `<li class="row"><label>${check(id+':'+i)}<span>${esc(s)}</span></label>${link(a,'Article',s)}${link(v,'Video',s)}</li>`}).join('');
 }
-function topic(t){
+const ring=(ks,cls='')=>`<span class="ring ${cls}" data-p="${group(ks)}" aria-hidden="true"></span>`;
+function topic(t,first){
   const asked=t.tags.map(g=>{const x=D.demand.find(y=>y.name===g);return x?`${esc(g)} at ${x.n} companies`:''}).filter(Boolean).join(', ');
-  return `<section class="topic" id="t-${esc(t.id)}"><div class="th"><h3>${esc(t.title)}</h3>${count(stepKeys(t))}<p class="sub">${esc(t.track)}${asked?'. Asked for: '+asked:''}</p>${bar(stepKeys(t))}</div>
-  <ul>${stepRows(t.id,t.steps,t.links)}</ul>
-  <details class="more"><summary>Full courses and books</summary><ul>${[['Read',t.read],['Watch',t.watch]].map(([h,l])=>l.map(([n,u])=>`<li><span>${h}:</span> <a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')).join('')}</ul></details></section>`;
+  const id='t|'+t.id, isOpen=open.has(id)||(first&&!open.has('shut|'+id));
+  return `<details class="card" id="t-${esc(t.id)}" data-pat="${esc(id)}" ${isOpen?'open':''}><summary>${ring(stepKeys(t))}<span class="name">${esc(t.title)}<small>${esc(t.track)}</small></span>${count(stepKeys(t))}</summary>
+  <div class="body">${asked?`<p class="asked">Asked for: ${asked}</p>`:''}<ul>${stepRows(t.id,t.steps,t.links)}</ul>
+  <details class="more"><summary>Full courses and books</summary><ul>${[['Read',t.read],['Watch',t.watch]].map(([h,l])=>l.map(([n,u])=>`<li><span>${h}:</span> <a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')).join('')}</ul></details></div></details>`;
 }
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4 6.4 20.4l1.1-6.3L3 9.7l6.200-.9z"/></svg>';
 function problem(x,when){
@@ -72,26 +70,41 @@ function problems(list,when){
 }
 function pattern(p,all,list,o){
   const a=label(all[0].m), b=label(all[all.length-1].m);
-  return `<details class="pat" data-pat="${esc(o.id)}" ${o.open?'open':''}><summary><div><span class="name">${esc(p)}${o.when?`<small>${a===b?a:a+' to '+b}</small>`:''}</span>${count(probKeys(all))}${bar(probKeys(all))}</div></summary><div class="body">${problems(list,o.when)}</div></details>`;
+  return `<details class="card" data-pat="${esc(o.id)}" ${o.open?'open':''}><summary>${ring(probKeys(all))}<span class="name">${esc(p)}${o.when?`<small>${a===b?a:a+' to '+b}</small>`:''}</span>${count(probKeys(all))}</summary><div class="body">${problems(list,o.when)}</div></details>`;
 }
-function scene(m){
-  const el=m.key==='elective', mi=el?0:+m.key.slice(5)-1;
+function nextItems(m){
+  const all=[...topicsOf(m).flatMap(t=>t.steps.map((x,i)=>({k:t.id+':'+i,text:x,from:t.title,a:t.links[i]?.[0],v:t.links[i]?.[1]}))),
+    ...probsOf(m).map(x=>({k:'q:'+x.id,text:x.t,from:'DSA: '+x.p,a:x.lc||x.a,v:x.v}))];
+  const todo=all.filter(x=>!S.done[x.k]);
+  const t=todo.filter(x=>!x.k.startsWith('q:')), q=todo.filter(x=>x.k.startsWith('q:'));
+  return [...t.slice(0,q.length?2:3),...q,...t.slice(2)].slice(0,3);
+}
+function upNext(){
+  const m=D.months.find(x=>x.key===sel), l=nextItems(m);
+  return l.length?`<ul>${l.map(x=>`<li class="row"><label>${check(x.k)}<span>${esc(x.text)}<small>${esc(x.from)}</small></span></label>${link(x.a,x.k.startsWith('q:')?'Solve':'Article',x.text)}${link(x.v,'Video',x.text)}</li>`).join('')}</ul>`
+    :`<p class="alldone">${monthKeys(m).length?'Everything in this month is done. Well done.':'Nothing scheduled. Use the month to catch up.'}</p>`;
+}
+function months(){
+  return `<nav class="months" id="months" aria-label="Months">${D.months.map(x=>{const ks=monthKeys(x),e=x.key==='elective';
+    return `<button type="button" data-m="${x.key}" ${x.key===sel?'aria-current="true"':''} aria-label="${esc(x.label+', '+x.title)}">${ring(ks)}<span><b>${e?'Any':x.label.slice(0,3)}</b><small>${e?'time':x.key.slice(0,4)}</small></span></button>`}).join('')}</nav>`;
+}
+function overview(){
   const steps=D.topics.filter(t=>t.month!=='elective').flatMap(stepKeys), probs=probKeys(D.problems), proj=D.projects.flatMap(stepKeys);
-  const stat=(t,ks)=>`<div><span>${t}</span><b>${count(ks).replace('class="n"','')}</b>${bar(ks)}</div>`;
-  const at=D.months.findIndex(x=>x.key===thisMonth);
-  return `<section class="scene">${HILLS}<div class="wrap boards">
-  <div class="sign"><div><p class="hi" lang="hi">${el?'कभी भी':HINDI[mi]+' '+m.key.slice(0,4)}</p><h1>${el?'Anytime':FULL[mi]+' '+m.key.slice(0,4)}</h1><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p></div></div>
-  <div class="stats">${stat('Roadmap steps',steps)}${stat('DSA items',probs)}${stat('Project milestones',proj)}<div class="pace" id="pace"></div></div></div>
-  <div class="route" id="route" tabindex="-1"><div class="line"><div class="train" style="left:calc(max(16px,min(3vw,48px)) + (100% - 2*max(16px,min(3vw,48px)))*${(at+.5)/D.months.length} - 24px)">${NOSE.replace('class="train"','width="302" height="56"')}</div>
-  ${D.months.map(x=>{const ks=monthKeys(x),e=x.key==='elective';return `<button type="button" class="stn" data-m="${x.key}" data-p="${group(ks)}" ${x.key===m.key?'aria-current="true"':''} aria-label="${esc(x.label+', '+x.title)}"><b>${e?'Anytime':x.label.slice(0,3)}</b><small>${/-01$/.test(x.key)?x.key.slice(0,4)+' · ':''}${count(ks).replace('class="n"','')}</small></button>`}).join('')}</div></div></section>`;
+  const stat=(t,ks)=>`<div><b>${count(ks)}</b><span>${t}</span>${bar(ks)}</div>`;
+  return `<div class="stats">${stat('Roadmap steps',steps)}${stat('DSA items',probs)}${stat('Project milestones',proj)}<div id="pace"></div></div>`;
 }
 function roadmap(){
-  const m=D.months.find(x=>x.key===sel), ts=topicsOf(m), qs=probsOf(m);
+  const m=D.months.find(x=>x.key===sel), ts=topicsOf(m), qs=probsOf(m), ks=monthKeys(m);
   const pats=[...new Set(qs.map(x=>x.p))];
-  const topics=ts.map(topic).join('');
+  const firstT=ts.find(t=>cnt(stepKeys(t))<t.steps.length);
+  const topics=ts.map(t=>topic(t,t===firstT)).join('');
   const dsa=pats.map((p,i)=>{const l=qs.filter(x=>x.p===p),id=m.key+'|'+p;return pattern(p,l,l,{id,open:open.has(id)||(i===0&&!open.has('shut|'+id))})}).join('');
-  return scene(m)+`<div class="wrap month" id="month">${qs.length&&ts.length?`<div class="cols"><div><h2 class="colhead">Topics</h2>${topics}</div><div><h2 class="colhead">DSA from the A2Z sheet</h2>${dsa}</div></div>`
-    :qs.length?`<h2 class="colhead">DSA from the A2Z sheet</h2>${dsa}`:ts.length?`<h2 class="colhead">Topics</h2><div class="flow">${topics}</div>`:'<p>Nothing scheduled. Use the month to catch up.</p>'}</div>`;
+  return `<div class="wrap">${months()}
+  <section class="hero"><div class="intro"><p class="when">${m.key==='elective'?'Anytime':esc(m.label)}</p><h1>${esc(m.title)}</h1><p class="goal">${esc(m.goal)}</p>
+  ${ks.length?`<div class="month-progress">${ring(ks,'big')}<p>${count(ks)}<small>done this month</small></p></div>`:''}</div>
+  <div class="next"><h2>Up next</h2><div id="next">${upNext()}</div></div></section>
+  <div class="cols ${ts.length&&qs.length?'':'one'}">${ts.length?`<section><h2>Topics</h2>${topics}</section>`:''}${qs.length?`<section><h2>DSA practice</h2>${dsa}</section>`:''}</div>
+  <h2>Whole roadmap</h2>${overview()}</div>`;
 }
 function dsaList(){
   const q=query.trim().toLowerCase(), narrow=q||filter!=='all';
@@ -111,7 +124,7 @@ function projects(){
 function demand(){
   const m=D.meta, max=Math.max(...D.demand.map(d=>d.n));
   return `<div class="wrap page"><h1>What the JDs ask for</h1><p class="lead">Keyword scan of ${m.files} documents from ${m.companies} companies. ${m.tech} of them had wording for software, data or AI roles, and each count is how many of those ${m.tech} mention the skill anywhere. Treat it as a guide to priority, not exact requirements.</p><div style="margin-top:28px">`+
-  D.demand.map(d=>`<details class="pat dem"><summary><div><span class="name">${esc(d.name)}</span><span class="bar big"><i style="width:${100*d.n/max}%"></i></span><span class="n">${d.n} · ${Math.round(100*d.n/m.tech)}%</span></div></summary><div class="body">
+  D.demand.map(d=>`<details class="card dem"><summary><div><span class="name">${esc(d.name)}</span><span class="bar big"><i style="width:${100*d.n/max}%"></i></span><span class="n">${d.n} · ${Math.round(100*d.n/m.tech)}%</span></div></summary><div class="body">
   <p>Covered in ${d.topics.map(id=>{const t=D.topics.find(t=>t.id===id);return id==='dsa'?'<a href="#dsa">DSA A2Z</a>':t?`<a href="#roadmap" data-topic="${esc(id)}">${esc(t.title)}</a> (${esc(label(t.month))})`:''}).filter(Boolean).join(', ')}</p><p class="cos">${d.companies.map(esc).join(', ')}</p></div></details>`).join('')+
   `</div><p class="lead">JD source: <a href="https://github.com/arihant1602/cramkit-placements" target="_blank" rel="noopener">CramKit placements</a>, gathered from the student-run VIT Placement Tracker 2026-27.</p></div>`;
 }
@@ -122,11 +135,19 @@ function backup(){
 const views={roadmap,dsa,projects,demand,backup};
 const view=()=>views[location.hash.slice(1)]?location.hash.slice(1):'roadmap';
 function render(){
-  const x=$('#route')?.scrollLeft; groups=[];
+  const x=$('#months')?.scrollLeft; groups=[];
   $('#main').innerHTML=views[view()](); refresh();
   $$('#nav a').forEach(a=>{const on=a.hash==='#'+view();a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  const r=$('#route'), s=$('.stn[aria-current]');
-  if(r){if(x!=null)r.scrollLeft=x;const l=s.offsetLeft;if(l<r.scrollLeft+40||l+s.offsetWidth>r.scrollLeft+r.clientWidth-40||x==null)r.scrollLeft=l-r.clientWidth/2+s.offsetWidth/2}
+  const r=$('#months'), c=$('#months [aria-current]');
+  if(r){if(x!=null)r.scrollLeft=x;const l=c.offsetLeft;if(x==null||l<r.scrollLeft||l+c.offsetWidth>r.scrollLeft+r.clientWidth)r.scrollLeft=l-r.clientWidth/2+c.offsetWidth/2}
+}
+let timer;
+function toast(text){const e=$('#toast');e.textContent=text;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),2600)}
+function cheer(k){
+  const t=D.topics.find(t=>stepKeys(t).includes(k));
+  if(t&&cnt(stepKeys(t))===t.steps.length)return toast(t.title+' complete');
+  const m=D.months.find(m=>m.key===sel);
+  if(view()==='roadmap'&&cnt(monthKeys(m))===monthKeys(m).length)toast(m.label+' is complete');
 }
 function relist(){$('#list').innerHTML=dsaList();refresh()}
 const isDark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -135,7 +156,7 @@ function theme(){const d=isDark();document.documentElement.dataset.theme=d?'dark
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s); let el;
   if(el=q('[data-m]')){sel=el.dataset.m;render();$(`[data-m="${sel}"]`).focus({preventScroll:true});return}
-  if(el=q('[data-topic]')){e.preventDefault();const id=el.dataset.topic;sel=D.topics.find(t=>t.id===id).month;if(view()!=='roadmap')history.pushState(null,'','#roadmap');render();$('#t-'+CSS.escape(id)).scrollIntoView();return}
+  if(el=q('[data-topic]')){e.preventDefault();const id=el.dataset.topic;sel=D.topics.find(t=>t.id===id).month;if(view()!=='roadmap')history.pushState(null,'','#roadmap');open.add('t|'+id);open.delete('shut|t|'+id);render();$('#t-'+CSS.escape(id)).scrollIntoView();return}
   if(el=q('[data-star]')){const k=el.dataset.star,on=!S.star[k];on?S.star[k]=1:delete S.star[k];save();el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);return}
   if(q('#theme')){S.theme=isDark()?'light':'dark';save();theme();return}
   if(q('#export')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='roadmap-progress.json';a.click();return}
@@ -147,7 +168,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',async e=>{
   const t=e.target;
-  if(t.dataset.k){t.checked?S.done[t.dataset.k]=1:delete S.done[t.dataset.k];save();refresh()}
+  if(t.dataset.k){const k=t.dataset.k;t.checked?S.done[k]=1:delete S.done[k];save();$$(`[data-k="${CSS.escape(k)}"]`).forEach(c=>c.checked=t.checked);refresh();
+    if(t.checked)cheer(k);if($('#next'))setTimeout(()=>{if($('#next')){$('#next').innerHTML=upNext()}},450)}
   else if(t.id==='filter'){filter=t.value;relist()}
   else if(t.id==='file'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.done||typeof j.done!=='object')throw 0;S.done=j.done;S.star=j.star||{};save();render();notice('Progress imported.')}catch(x){notice('That file is not a progress export.')}}
 });
@@ -156,5 +178,4 @@ document.addEventListener('toggle',e=>{const p=e.target.dataset&&e.target.datase
 addEventListener('hashchange',()=>{notice('');render();scrollTo(0,0)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)theme()});
 theme();render();
-setTimeout(()=>document.body.classList.add('arrived'),1500);
 })();
