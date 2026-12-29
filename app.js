@@ -79,7 +79,7 @@ function drawer(id){
   d.hidden=false;
   d.innerHTML=`<button data-close>Close</button><h2>${esc(t.title)}</h2><p>${t.tags.map(g=>{const x=D.demand.find(y=>y.name===g);return `<span class="tag">${esc(g)} · ${x.n} companies</span>`}).join('')}</p>
   ${t.steps.map((s,i)=>`<label class="step">${check(t.id+':'+i)}<span>${esc(s)}</span></label>`).join('')}
-  <h2>Resources</h2><ul>${t.res.map(([n,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>`;
+  ${[['Read',t.read],['Watch',t.watch]].map(([h,l])=>`<h2>${h}</h2><ul>${l.map(([n,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>`).join('')}`;
 }
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s); let el;
