@@ -42,7 +42,7 @@ function row(x){
 function dsa(){
   const secs=[...new Set(D.problems.map(x=>x.p))];
   return `<div class="tools"><select id="filter">${[['all','Everything'],['month','This month'],['todo','Not done'],['star','Starred for revision']].map(([v,t])=>`<option value="${v}" ${filter===v?'selected':''}>${t}</option>`).join('')}</select></div>
-  <p class="note">${link('https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet',"Striver's A2Z sheet")} (takeUforward): ${D.problems.length} lessons and problems in sheet order. Titles open LeetCode where the sheet links it, otherwise the article or video. Some articles may need a takeUforward plan.</p>`+
+  <p class="note">${link('https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet',"Striver's A2Z sheet")} (takeUforward): ${D.problems.length} lessons and problems, in your study order. Titles open LeetCode where the sheet links it, otherwise the article or video. Some articles may need a takeUforward plan.</p>`+
   secs.map(p=>{const all=D.problems.filter(x=>x.p===p);
     const month=nowKey<'2027-01'?'2027-01':nowKey;
     const list=all.filter(x=>filter==='all'||(filter==='month'?x.m===month:filter==='todo'?!S.done['q:'+x.id]:S.star[x.id]));
