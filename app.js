@@ -58,7 +58,7 @@ function span(p){ // "Aug 2027 to Jan 2028" gives its first and last month keys
   return [a,x[3]?k(x[3],x[4]):a];
 }
 
-const season=()=>document.documentElement.style.setProperty('--season',`light-dark(${look(sel)[2]},${look(sel)[1]})`);
+const season=()=>{const r=document.documentElement, m=+(sel.slice(5)||thisMonth.slice(5));r.style.setProperty('--season',`light-dark(${look(sel)[2]},${look(sel)[1]})`);r.dataset.season=m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter'};
 let sel=thisMonth, filter='all', query='';
 const open=new Set();
 
@@ -102,12 +102,13 @@ function nextItems(m){
   const q=probsOf(m).map(x=>({k:'q:'+x.id,text:x.t,from:'DSA: '+x.p,a:x.lc||x.a,v:x.v,d:'q|'+m.key+'|'+x.p,q:1})).filter(x=>!S.done[x.k]);
   return [...t.slice(0,q.length?2:3),...q,...t.slice(2)].slice(0,3);
 }
+const banner=(kind,copy)=>`<div class="banner">${window.SCENES[kind]}${kind==='sky'?'<i class="fleck"></i><i class="fleck"></i><i class="fleck"></i>':''}<div class="copy">${copy}</div></div>`;
 function hero(){
   const all=allKeys(), focus=nextItems(month(thisMonth))[0], h=now.getHours();
-  return `<section class="hero"><div><p class="tagline"><b lang="ja">静かに、着実に。</b><span>Quietly, steadily.</span></p><h1>${h<5||h>=17?'Good evening':h<12?'Good morning':'Good afternoon'}, Pranay</h1><p class="motto">${LINES[Math.round(today/864e5)%LINES.length]}</p>
-  <dl class="facts"><div><dt>Days until placements</dt><dd class="num">${daysTo(monthDate(last))}</dd></div><div><dt>Current focus</dt><dd class="focus">${focus?`<button type="button" data-open="${esc(focus.d)}">${esc(focus.from.replace('DSA: ',''))}${icon('arrow-right')}</button>`:'This month is complete'}</dd></div></dl>
-  <p class="status"><i></i>${pace()}</p></div>
-  <div class="total"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--g1)"/><stop offset="1" stop-color="var(--g2)"/></linearGradient></defs><circle class="dots" cx="100" cy="100" r="96"/><circle class="track" cx="100" cy="100" r="84"/><circle class="val" data-r="${group(all)}" cx="100" cy="100" r="84" pathLength="100"/></svg><div><b id="overall" class="num"></b><span>overall progress</span><small>${count(all)} done</small></div></div></section>`;
+  return `<section class="hero">${banner('sky',`<p class="tagline"><b lang="ja">静かに、着実に。</b><span>Quietly, steadily.</span></p><h1>${h<5||h>=17?'Good evening':h<12?'Good morning':'Good afternoon'}, Pranay</h1><p class="motto">${LINES[Math.round(today/864e5)%LINES.length]}</p><p class="status"><i></i>${pace()}</p>`)}
+  <div class="glance"><div class="total"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--g1)"/><stop offset="1" stop-color="var(--g2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="84"/><circle class="val" data-r="${group(all)}" cx="100" cy="100" r="84" pathLength="100"/></svg><div><b id="overall" class="num"></b><small>${count(all)} done</small></div></div>
+  <div><dl><dt>Days to placements</dt><dd class="num">${daysTo(monthDate(last))}</dd></dl></div>
+  <div class="focus"><small>Current focus</small>${focus?`<button type="button" data-open="${esc(focus.d)}">${esc(focus.from.replace('DSA: ',''))}${icon('arrow-right')}</button><p class="what">Next: ${esc(focus.text)}</p>`:'<p class="what">This month is complete.</p>'}</div></div></section>`;
 }
 const stages=()=>`<ol class="stages">${STAGES.map(([n,i,ks])=>`<li data-p="${group(ks)}"><span class="mark">${icon(i)}</span><b>${n}</b>${count(ks)}</li>`).join('')}</ol>`;
 function monthBar(){
@@ -129,13 +130,12 @@ function feature(m){
 function monthView(){
   const m=month(sel), ts=topicsOf(m), qs=probsOf(m), pats=[...new Set(qs.map(x=>x.p))];
   const parts=[['Topics',ts.flatMap(stepKeys)],['DSA',probKeys(qs)]].filter(p=>p[1].length);
-  return `<div class="month" style="${tint(m.key)}"><div><div class="sec mhead"><span class="ficon">${icon(look(m.key)[0])}</span><div><p class="season">${look(m.key)[3]}</p><h2>${m.key==='elective'?'Anytime':monthName(m)+' '+m.key.slice(0,4)}</h2><p>${esc(m.goal)}</p></div></div>
-  ${feature(m)}
+  return `<div class="month" style="${tint(m.key)}"><div><div class="sec mhead"><span class="ficon">${icon(look(m.key)[0])}</span><div><p class="season">${look(m.key)[3]}</p><h2>${m.key==='elective'?'Anytime':monthName(m)+' '+m.key.slice(0,4)}</h2><p>${esc(m.goal)}</p></div>${window.SCENES.room}</div>
   ${ts.length?`<h3 class="kicker">Topics</h3><div class="tiles">${ts.map(t=>`<button type="button" class="tile" data-open="t|${esc(t.id)}">${ring(stepKeys(t),icon(TRACK[t.track]||'code'))}<span><b>${esc(t.title)}</b><small>${esc(t.track)}</small></span>${count(stepKeys(t))}</button>`).join('')}</div>`:''}
   ${qs.length?`<h3 class="kicker">DSA practice</h3><div class="lines">${pats.map(p=>{const ks=probKeys(qs.filter(x=>x.p===p));return `<button type="button" class="line" data-open="q|${m.key}|${esc(p)}"><b>${esc(p)}</b>${bar(ks)}${count(ks)}${icon('chevron-right')}</button>`}).join('')}</div>`:''}
   ${ts.length||qs.length?'':'<p class="empty">Nothing scheduled this month.</p>'}</div>
-  <aside><div class="split"><h3 class="kicker">Up next</h3><button type="button" class="btn main" id="go">Continue</button></div><div id="next">${upNext()}</div>
-  <h3 class="kicker">This month</h3><div class="arcs"><svg viewBox="0 0 160 160" aria-hidden="true">${parts.map((p,i)=>`<circle class="track" cx="80" cy="80" r="${70-i*18}"/><circle class="val v${i}" cx="80" cy="80" r="${70-i*18}" pathLength="100" data-r="${group(p[1])}"/>`).join('')}</svg><ul>${parts.map((p,i)=>`<li class="v${i}"><b class="num" data-pc="${group(p[1])}"></b><span>${p[0]} ${count(p[1])}</span></li>`).join('')}</ul></div></aside></div>`;
+  <div class="side"><aside><div class="split"><h3 class="kicker">Up next</h3><button type="button" class="btn main" id="go">Continue</button></div><div id="next">${upNext()}</div>
+  <h3 class="kicker">This month</h3><div class="arcs"><svg viewBox="0 0 160 160" aria-hidden="true">${parts.map((p,i)=>`<circle class="track" cx="80" cy="80" r="${70-i*18}"/><circle class="val v${i}" cx="80" cy="80" r="${70-i*18}" pathLength="100" data-r="${group(p[1])}"/>`).join('')}</svg><ul>${parts.map((p,i)=>`<li class="v${i}"><b class="num" data-pc="${group(p[1])}"></b><span>${p[0]} ${count(p[1])}</span></li>`).join('')}</ul></div></aside>${feature(m)}<div class="diary"><h3 class="kicker">Your journal</h3><div id="journal">${journal()}</div></div></div></div>`;
 }
 function upNext(){
   const m=month(sel), l=nextItems(m);
@@ -176,7 +176,6 @@ function roadmap(){
   ${monthBar()}
   <section id="chapters">${chapters()}</section>
   <section id="month">${monthView()}</section>
-  <section><div class="sec jhead"><div><h2>Your journal</h2><p>Newest page first.</p></div><svg class="moon" viewBox="0 0 96 52" aria-hidden="true"><path d="M70 6a11 11 0 1 0 12 16 9 9 0 0 1-12-16z"/><path d="M4 48l24-22 14 13 11-9 24 18M2 48h92"/></svg></div><div id="journal">${journal()}</div></section>
   <section><div class="sec"><h2>Your progress</h2></div><div id="insights">${insights()}</div>
   <div class="legend"><span>Planned each month</span><span>Done</span></div>${chart()}</section></div>`;
 }
@@ -234,26 +233,26 @@ function dsaList(){
   }).join('')||`<p class="empty">${filter==='star'&&!q?'No starred problems yet. Tap the star on any problem to keep it here for revision.':'No problems match.'}</p>`;
 }
 function dsa(){
-  return `<div class="wrap page"><h1>DSA A2Z</h1><p class="lead"><a href="https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet" target="_blank" rel="noopener">Striver's A2Z sheet</a> by takeUforward: ${D.problems.length} lessons and problems, in your study order. Titles open LeetCode where the sheet links it, otherwise the article or video. Some articles may need a takeUforward plan.</p>
+  return `<div class="wrap page rain-page">${banner('rain',`<h1>DSA A2Z</h1><p class="lead"><a href="https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet" target="_blank" rel="noopener">Striver's A2Z sheet</a> by takeUforward: ${D.problems.length} lessons and problems, in your study order. Titles open LeetCode where the sheet links it, otherwise the article or video. Some articles may need a takeUforward plan.</p>`)}
   <div class="tools"><input type="search" id="q" placeholder="Search problems" aria-label="Search problems" value="${esc(query)}"><div class="pills" role="group" aria-label="Show">${[['all','Everything'],['month',label(thisMonth)],['todo','Not done'],['star','Starred']].map(([v,t])=>`<button type="button" data-filter="${v}" aria-pressed="${filter===v}">${t}</button>`).join('')}</div></div><div id="list">${dsaList()}</div></div>`;
 }
 
 /* ---- Projects, as a route of milestones ---- */
 function projects(){
   const all=D.projects.flatMap(stepKeys);
-  return `<div class="wrap page"><div class="split"><div><h1>Milestone journey</h1><p class="lead">Five builds, ${all.length} milestones. Tap a milestone when you reach it.</p></div><p class="reached"><b class="num">${count(all)}</b><span>reached</span></p></div>
+  return `<div class="wrap page golden-page">${banner('golden',`<h1>Milestone journey</h1><p class="lead">Five builds, ${all.length} milestones. Tap a milestone when you reach it.</p><p class="status">${count(all)} reached</p>`)}
   <section>${stages()}</section>
   <ol class="route">${D.projects.map(p=>{const ks=stepKeys(p);return `<li data-p="${group(ks)}" style="${tint(span(p)[0])}"><span class="stop">${icon(PICON[p.id]||'rocket')}</span><div><p class="when num">${esc(p.when)}</p><h2>${esc(p.title)}</h2><p class="skills">${esc(p.skills)}</p><ol class="path">${p.steps.map((s,i)=>`<li><label>${check(p.id+':'+i)}<span>${esc(s)}</span></label></li>`).join('')}</ol></div>${count(ks)}</li>`}).join('')}<li class="end"><span class="stop">${icon('trophy')}</span><div><h2>Placement ready</h2><p class="skills">${label(last)}</p></div></li></ol></div>`;
 }
 function demand(){
   const m=D.meta, max=Math.max(...D.demand.map(d=>d.n));
-  return `<div class="wrap page"><h1>What the JDs ask for</h1><p class="lead">Keyword scan of ${m.files} documents from ${m.companies} companies. ${m.tech} of them had wording for software, data or AI roles, and each count is how many of those ${m.tech} mention the skill anywhere. Treat it as a guide to priority, not exact requirements.</p><div class="dems">`+
+  return `<div class="wrap page">${banner('sky',`<h1>What the JDs ask for</h1><p class="lead">Keyword scan of ${m.files} documents from ${m.companies} companies. ${m.tech} of them had wording for software, data or AI roles, and each count is how many of those ${m.tech} mention the skill anywhere. Treat it as a guide to priority, not exact requirements.</p>`)}<div class="dems">`+
   D.demand.map(d=>`<details class="acc dem"><summary><span class="name">${esc(d.name)}</span><span class="bar"><i style="width:${100*d.n/max}%"></i></span><span class="n">${d.n} · ${Math.round(100*d.n/m.tech)}%</span>${icon('chevron-right')}</summary><div class="body">
   <p>Covered in ${d.topics.map(id=>{const t=D.topics.find(t=>t.id===id);return id==='dsa'?'<a href="#dsa">DSA A2Z</a>':t?`<a href="#roadmap" data-topic="${esc(id)}">${esc(t.title)}</a> (${esc(label(t.month))})`:''}).filter(Boolean).join(', ')}</p><p class="cos">${d.companies.map(esc).join(', ')}</p></div></details>`).join('')+
   `</div><p class="lead">JD source: <a href="https://github.com/arihant1602/cramkit-placements" target="_blank" rel="noopener">CramKit placements</a>, gathered from the student-run VIT Placement Tracker 2026-27.</p></div>`;
 }
 function backup(){
-  return `<div class="wrap page"><h1>Backup and sync</h1><p class="lead">Progress is saved in this browser only. To move it to another device, export it here and import the file there.</p>
+  return `<div class="wrap page">${banner('sky',`<h1>Backup and sync</h1><p class="lead">Progress is saved in this browser only. To move it to another device, export it here and import the file there.</p>`)}
   <div class="tools"><button type="button" class="btn main" id="export">Export progress</button><button type="button" class="btn" id="import">Import progress</button><button type="button" class="btn bad" id="reset">Reset all</button><input type="file" id="file" accept=".json" hidden></div></div>`;
 }
 
@@ -267,11 +266,15 @@ function render(){
   $('#main').innerHTML=views[view()](); refresh(); centre();
   $$('#nav a').forEach(a=>{const on=a.hash==='#'+view();a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
 }
+// Auto follows the clock: pale morning, bright afternoon, peach evening, deep blue at night.
 function theme(){
-  const light=S.theme==='light', b=$('#theme');
-  document.documentElement.dataset.look=light?'light':'dark';
-  b.innerHTML=icon(light?'moon':'sun')+`<span>${light?'Dark mode':'Light mode'}</span>`; b.setAttribute('aria-label',light?'Switch to dark mode':'Switch to light mode');
+  const h=new Date().getHours(), clock=h<5||h>=20?'night':h<11?'morning':h<17?'afternoon':'evening';
+  const dark=S.theme==='dark'||(!S.theme&&clock==='night'), root=document.documentElement, b=$('#theme');
+  root.dataset.look=dark?'dark':'light'; root.dataset.time=dark?'night':clock==='night'?'afternoon':clock;
+  const name=S.theme==='light'?'Light':S.theme==='dark'?'Dark':'Auto';
+  b.innerHTML=icon(S.theme==='light'?'sun':S.theme==='dark'?'moon':'sunrise')+`<span>Theme: ${name}</span>`; b.setAttribute('aria-label','Theme: '+name+'. Tap to change.');
 }
+setInterval(theme,6e5);
 // Inside an open drawer, the toast and sparks must live in it to show on top.
 const layer=()=>$('#drawer').open?$('#drawer'):document.body;
 let timer;
@@ -311,7 +314,7 @@ document.addEventListener('click',e=>{
   if(q('#go')){const x=nextItems(month(sel))[0];return x?drawer(x.d,x.k):toast('This month is already done')}
   if(el=q('[data-filter]')){filter=el.dataset.filter;$$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b===el));return relist()}
   if(el=q('[data-star]')){const k=el.dataset.star,on=!S.star[k];on?S.star[k]=1:delete S.star[k];save();el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);return}
-  if(q('#theme')){S.theme=S.theme==='light'?'dark':'light';save();theme();return}
+  if(q('#theme')){S.theme=!S.theme?'light':S.theme==='light'?'dark':'';save();theme();return}
   if(q('#export')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='roadmap-progress.json';a.click();return}
   if(q('#import'))return $('#file').click();
   if(el=q('#reset')){
