@@ -35,7 +35,7 @@ function refresh(){
   $$('[data-n]').forEach(e=>{const g=groups[e.dataset.n],c=cnt(g);e.textContent=c+'/'+g.length;e.classList.toggle('full',c===g.length)});
   $$('[data-w]').forEach(e=>e.style.width=pct(groups[e.dataset.w])+'%');
   $$('[data-p]').forEach(e=>{const v=pct(groups[e.dataset.p]);e.style.setProperty('--p',v+'%');e.classList.toggle('full',v===100);if(e.classList.contains('big'))e.textContent=Math.round(v)+'%'});
-  const p=$('#pace'); if(p)p.innerHTML=pace().map((t,i)=>i?`<small>${t}</small>`:`<b>${t}</b>`).join('');
+  const p=$('#pace'); if(p)p.textContent=pace().join(', ');
 }
 function pace(){
   if(nowKey<first){
@@ -43,7 +43,7 @@ function pace(){
     return [`Starts in ${d} day${d===1?'':'s'}`,`1 ${FULL[m-1]} ${y}`];
   }
   const due=dated.filter(m=>m.key<nowKey).flatMap(monthKeys), n=due.length-cnt(due);
-  return n?[`${n} item${n===1?'':'s'} behind`,'From months already over']:['On track','Nothing overdue'];
+  return n?[`${n} item${n===1?'':'s'} behind`,'from past months']:['On track','nothing overdue'];
 }
 
 function stepRows(id,steps,links){
@@ -79,19 +79,26 @@ function nextItems(m){
   const t=todo.filter(x=>!x.k.startsWith('q:')), q=todo.filter(x=>x.k.startsWith('q:'));
   return [...t.slice(0,q.length?2:3),...q,...t.slice(2)].slice(0,3);
 }
+const tagOf=x=>{if(!x.k.startsWith('q:'))return '<span class="pill blue">Topic</span>';const d=x.d||'Lesson';
+  return `<span class="pill ${/Pro|Hard/.test(d)?'red':/Core|Medium/.test(d)?'amber':/Basic|Easy/.test(d)?'green':''}">${esc(d)}</span>`};
 function upNext(){
   const m=D.months.find(x=>x.key===sel), l=nextItems(m);
-  return l.length?`<ul>${l.map(x=>`<li class="row"><label>${check(x.k)}<span>${esc(x.text)}<small>${esc(x.from)}</small></span></label>${link(x.a,x.k.startsWith('q:')?'Solve':'Article',x.text)}${link(x.v,'Video',x.text)}</li>`).join('')}</ul>`
-    :`<p class="alldone">${monthKeys(m).length?'Everything in this month is done. Well done.':'Nothing scheduled. Use the month to catch up.'}</p>`;
+  return l.length?`<ul>${l.map(x=>`<li class="next"><label>${check(x.k)}<span>${esc(x.text)}<small>${esc(x.from)}</small></span></label><div>${tagOf(x)}<span class="sp"></span>${link(x.a,x.k.startsWith('q:')?'Solve':'Article',x.text)}${link(x.v,'Video',x.text)}</div></li>`).join('')}</ul>`
+    :`<p class="empty">${monthKeys(m).length?'Everything in this month is done. Well done.':'Nothing scheduled. Use the month to catch up.'}</p>`;
 }
-function months(){
-  return `<nav class="months" id="months" aria-label="Months">${D.months.map(x=>{const ks=monthKeys(x),e=x.key==='elective';
-    return `<button type="button" data-m="${x.key}" ${x.key===sel?'aria-current="true"':''} aria-label="${esc(x.label+', '+x.title)}">${ring(ks)}<span><b>${e?'Any':x.label.slice(0,3)}</b><small>${e?'time':x.key.slice(0,4)}</small></span></button>`}).join('')}</nav>`;
+// A snake of month nodes, six to a row, like a dependency map.
+function map(){
+  const at=i=>{const r=Math.floor(i/6),c=i%6;return [((r%2?5-c:c)+.5)*100/6,(r+.5)*100/3-7]};
+  const pts=D.months.map((_,i)=>at(i)), now_=D.months.findIndex(x=>x.key===thisMonth);
+  const path=p=>p.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('');
+  return `<div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path(pts)}"/><path class="past" d="${path(pts.slice(0,now_+1))}"/></svg>
+  ${D.months.map((x,i)=>{const e=x.key==='elective',l=e?'Anytime':x.label.slice(0,3)+(/-01$/.test(x.key)?' '+x.key.slice(2,4):'');
+    return `<button type="button" class="node${x.key===thisMonth?' now':''}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" data-m="${x.key}" data-p="${group(monthKeys(x))}" ${x.key===sel?'aria-current="true"':''} aria-label="${esc(x.label+', '+x.title)}" title="${esc(x.title)}"><i></i><span>${l}</span></button>`}).join('')}</div>`;
 }
-function overview(){
-  const steps=D.topics.filter(t=>t.month!=='elective').flatMap(stepKeys), probs=probKeys(D.problems), proj=D.projects.flatMap(stepKeys);
-  const stat=(t,ks)=>`<div><b>${count(ks)}</b><span>${t}</span>${bar(ks)}</div>`;
-  return `<div class="stats">${stat('Roadmap steps',steps)}${stat('DSA items',probs)}${stat('Project milestones',proj)}<div id="pace"></div></div>`;
+function skills(ts){
+  const names=[...new Set(ts.flatMap(t=>t.tags))];
+  const l=names.map(n=>D.demand.find(d=>d.name===n)).filter(Boolean).sort((a,b)=>b.n-a.n).slice(0,6);
+  return l.length?`<section class="panel"><div class="ph"><h2>Why this month matters</h2><a href="#demand">View all</a></div><ul>${l.map(d=>`<li class="skill"><span>${esc(d.name)}<small>${d.n} companies ask for it</small></span><span class="pill ${d.n>=90?'red':d.n>=50?'amber':''}">${d.n>=90?'High':d.n>=50?'Medium':'Niche'}</span></li>`).join('')}</ul></section>`:'';
 }
 function roadmap(){
   const m=D.months.find(x=>x.key===sel), ts=topicsOf(m), qs=probsOf(m), ks=monthKeys(m);
@@ -99,12 +106,15 @@ function roadmap(){
   const firstT=ts.find(t=>cnt(stepKeys(t))<t.steps.length);
   const topics=ts.map(t=>topic(t,t===firstT)).join('');
   const dsa=pats.map((p,i)=>{const l=qs.filter(x=>x.p===p),id=m.key+'|'+p;return pattern(p,l,l,{id,open:open.has(id)||(i===0&&!open.has('shut|'+id))})}).join('');
-  return `<div class="wrap">${months()}
-  <section class="hero"><div class="intro"><p class="when">${m.key==='elective'?'Anytime':esc(m.label)}</p><h1>${esc(m.title)}</h1><p class="goal">${esc(m.goal)}</p>
-  ${ks.length?`<div class="month-progress">${ring(ks,'big')}<p>${count(ks)}<small>done this month</small></p></div>`:''}</div>
-  <div class="next"><h2>Up next</h2><div id="next">${upNext()}</div></div></section>
-  <div class="cols ${ts.length&&qs.length?'':'one'}">${ts.length?`<section><h2>Topics</h2>${topics}</section>`:''}${qs.length?`<section><h2>DSA practice</h2>${dsa}</section>`:''}</div>
-  <h2>Whole roadmap</h2>${overview()}</div>`;
+  const stat=(t,k,note)=>`<div class="kpi"><span>${t}</span><b>${count(k)}</b>${bar(k)}<small>${note}</small></div>`;
+  const side=skills(ts);
+  return `<div class="wrap">
+  <div class="title"><div><h1>${m.key==='elective'?'Anytime':esc(m.label)}: ${esc(m.title)}</h1><p>${esc(m.goal)}</p></div>
+  <div class="actions"><a class="btn" href="#dsa">All DSA problems</a><button type="button" class="btn main" id="go" ${ks.length?'':'disabled'}>Continue where I left off</button></div></div>
+  <div class="kpis">${stat('This month',ks,'topics and problems')}${stat('Roadmap steps',D.topics.filter(t=>t.month!=='elective').flatMap(stepKeys),'all months')}${stat('DSA items',probKeys(D.problems),'A2Z sheet')}${stat('Project milestones',D.projects.flatMap(stepKeys),'<span id="pace"></span>')}</div>
+  <div class="grid"><section class="panel"><div class="ph"><h2>Roadmap map</h2><span class="hint">Tap a month to open it</span></div>${map()}</section>
+  <section class="panel"><div class="ph"><h2>Up next</h2></div><div id="next">${upNext()}</div></section></div>
+  <div class="grid"><div>${ts.length?`<h2 class="sh">Topics</h2>${topics}`:''}${qs.length?`<h2 class="sh">DSA practice</h2>${dsa}`:''}${ts.length||qs.length?'':'<p class="empty">Nothing scheduled this month.</p>'}</div><div>${side}</div></div></div>`;
 }
 function dsaList(){
   const q=query.trim().toLowerCase(), narrow=q||filter!=='all';
@@ -157,6 +167,10 @@ document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s); let el;
   if(el=q('[data-m]')){sel=el.dataset.m;render();$(`[data-m="${sel}"]`).focus({preventScroll:true});return}
   if(el=q('[data-topic]')){e.preventDefault();const id=el.dataset.topic;sel=D.topics.find(t=>t.id===id).month;if(view()!=='roadmap')history.pushState(null,'','#roadmap');open.add('t|'+id);open.delete('shut|t|'+id);render();$('#t-'+CSS.escape(id)).scrollIntoView();return}
+  if(q('#go')){const x=nextItems(D.months.find(m=>m.key===sel))[0];if(!x)return toast('This month is already done');
+    const t=D.topics.find(t=>stepKeys(t).includes(x.k)), prob=D.problems.find(p=>'q:'+p.id===x.k);
+    const id=t?'t|'+t.id:sel+'|'+prob.p; open.add(id);open.delete('shut|'+id);render();
+    const c=$(`details.card [data-k="${CSS.escape(x.k)}"]`);c.closest('.row').scrollIntoView({block:'center',behavior:'smooth'});c.focus({preventScroll:true});return}
   if(el=q('[data-star]')){const k=el.dataset.star,on=!S.star[k];on?S.star[k]=1:delete S.star[k];save();el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);return}
   if(q('#theme')){S.theme=isDark()?'light':'dark';save();theme();return}
   if(q('#export')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='roadmap-progress.json';a.click();return}
