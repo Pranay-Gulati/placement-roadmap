@@ -3,24 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Placement Roadmap 2027–28</title>
+<title>Placement OS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300..600&family=Manrope:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
+<div class="texture" aria-hidden="true"></div>
 <header>
-  <a class="brand" href="#roadmap"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 11 16 30 3 11ZM3 11h26M16 2l-6 9 6 19 6-19Z"/></svg><span>Roadmap</span></a>
+  <a class="brand" href="#roadmap"><i data-i="gem"></i><span>Placement OS</span></a>
   <nav id="nav" aria-label="Sections">
-    <a href="#roadmap">Dashboard</a><a href="#dsa">DSA A2Z</a><a href="#projects">Projects</a><a href="#demand">JD demand</a><a href="#backup">Backup</a>
+    <a href="#roadmap"><i data-i="layout-dashboard"></i><span>Dashboard</span></a>
+    <a href="#dsa"><i data-i="binary"></i><span>DSA A2Z</span></a>
+    <a href="#projects"><i data-i="rocket"></i><span>Projects</span></a>
+    <a href="#demand"><i data-i="chart-no-axes-column"></i><span>JD demand</span></a>
+    <a href="#backup"><i data-i="database-backup"></i><span>Backup</span></a>
   </nav>
-  <p class="side-note">Placements<br>May 2028</p>
+  <button id="theme" type="button"></button>
 </header>
-<div id="toast" role="status"></div>
 <p id="notice" role="status" hidden></p>
 <main id="main"><noscript>This tracker needs JavaScript.</noscript></main>
-<script src="data.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<dialog id="drawer" aria-labelledby="dtitle"></dialog>
+<div id="toast" role="status"></div>
+<script src="icons.js?v=16"></script>
+<script src="data.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

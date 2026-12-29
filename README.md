@@ -10,7 +10,7 @@ A static progress tracker built from the VIT 2026-27 placement JDs collected in
 4. The site appears at `https://<username>.github.io/placement-roadmap/` after a minute or two.
 
 ## Editing
-Content is in `data.js`; layout in `style.css`; behaviour in `app.js`.
+Content is in `data.js`; layout in `style.css`; behaviour in `app.js`; icons (from Lucide) in `icons.js`.
 Ticks are stored by position, so add new steps at the end of a topic's list.
 
 ## Progress
