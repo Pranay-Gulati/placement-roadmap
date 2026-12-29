@@ -11,7 +11,7 @@ const bar=p=>`<span class="pb"><i style="width:${p}%"></i></span>`;
 const now=new Date(), nowKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 const core=D.topics.filter(t=>t.month!=='elective');
 const probKeys=ps=>ps.map(p=>'q:'+p.id);
-const monthKeys=m=>[...D.topics.filter(t=>t.month===m.key).flatMap(stepKeys),...probKeys(D.problems.filter(p=>m.dsa.includes(p.p)))];
+const monthKeys=m=>[...D.topics.filter(t=>t.month===m.key).flatMap(stepKeys),...probKeys(D.problems.filter(p=>p.m===m.key))];
 const check=k=>`<input type="checkbox" data-k="${esc(k)}" ${S.done[k]?'checked':''}>`;
 const open=new Set();
 
@@ -21,27 +21,35 @@ function stats(){
   const behind=due.length-cnt(due);
   const pace=nowKey<'2027-01'?['Not started','Begins January 2027']:behind?[behind+' items behind','From months already over']:['On track','Nothing overdue'];
   const card=(t,ks)=>`<div class="stat"><small>${t}</small><b>${cnt(ks)}/${ks.length}</b>${bar(pct(ks))}</div>`;
-  $('#stats').innerHTML=card('Roadmap steps',steps)+card('DSA problems',probs)+card('Project milestones',proj)+
+  $('#stats').innerHTML=card('Roadmap steps',steps)+card('DSA sheet items',probs)+card('Project milestones',proj)+
     `<div class="stat"><small>Schedule</small><b>${pace[0]}</b><small>${pace[1]}</small></div>`;
 }
 function roadmap(){
   return D.months.map(m=>{
-    const ts=D.topics.filter(t=>t.month===m.key), qs=D.problems.filter(p=>m.dsa.includes(p.p));
+    const ts=D.topics.filter(t=>t.month===m.key), qs=D.problems.filter(p=>p.m===m.key);
     const nodes=ts.map(t=>{const k=stepKeys(t),p=pct(k);
       return `<button class="node ${p===100?'done':(m.key!=='elective'&&m.key<nowKey?'late':'')}" data-topic="${t.id}"><b>${esc(t.title)}</b><small>${esc(t.track)} · ${cnt(k)}/${k.length}</small>${bar(p)}</button>`}).join('');
-    const q=qs.length?`<button class="node ${pct(probKeys(qs))===100?'done':''}" data-dsa="${esc(m.dsa[0])}"><b>DSA: ${esc(m.dsa.join(', '))}</b><small>${cnt(probKeys(qs))}/${qs.length} problems</small>${bar(pct(probKeys(qs)))}</button>`:'';
+    const q=qs.length?`<button class="node ${pct(probKeys(qs))===100?'done':''}" data-dsa="${m.key}"><b>DSA: ${esc(m.dsa.join(', '))}</b><small>${cnt(probKeys(qs))}/${qs.length} items</small>${bar(pct(probKeys(qs)))}</button>`:'';
     return `<section class="month ${m.key===nowKey?'now':''}"><div class="head"><b>${esc(m.label)} · ${esc(m.title)}</b><p>${esc(m.goal)}</p></div><div class="nodes">${q}${nodes}</div></section>`;
   }).join('');
 }
 let filter='all';
+const link=(u,t,c='')=>u?`<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:'';
+const label=k=>D.months.find(m=>m.key===k).label;
+function row(x){
+  return `<div class="row">${check('q:'+x.id)}${link(x.lc||x.a||x.v,x.t,'grow')||`<span class="grow">${esc(x.t)}</span>`}<span class="note">${x.k==='L'?'Lesson':label(x.m)}</span><span class="${x.d}">${x.d}</span>${link(x.lc&&x.a,'Article')}${link(x.v,'Video')}<button class="star ${S.star[x.id]?'on':''}" data-star="${esc(x.id)}" aria-label="Star for revision">★</button></div>`;
+}
 function dsa(){
-  const pats=D.months.flatMap(m=>m.dsa.map(p=>[p,m.label]));
-  return `<div class="tools"><select id="filter">${[['all','All problems'],['todo','Not solved'],['star','Starred for revision']].map(([v,t])=>`<option value="${v}" ${filter===v?'selected':''}>${t}</option>`).join('')}</select></div>
-  <p class="note">The NeetCode 150, in the order of the roadmap. Star anything you needed help with and re-solve it in the buffer months.</p>`+
-  pats.map(([p,when])=>{const all=D.problems.filter(x=>x.p===p);
-    const list=all.filter(x=>filter==='all'||(filter==='todo'?!S.done['q:'+x.id]:S.star[x.id]));
-    return `<details data-pat="${esc(p)}" ${open.has(p)?'open':''}><summary>${esc(p)} <span class="note">${when} · ${cnt(probKeys(all))}/${all.length}</span></summary>${list.map(x=>
-      `<div class="row">${check('q:'+x.id)}<a class="grow" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a><span class="${x.d}">${x.d}</span>${x.v?`<a href="https://www.youtube.com/watch?v=${esc(x.v)}" target="_blank" rel="noopener">Video</a>`:''}<button class="star ${S.star[x.id]?'on':''}" data-star="${x.id}" aria-label="Star for revision">★</button></div>`).join('')||'<p class="note">Nothing here.</p>'}</details>`}).join('');
+  const secs=[...new Set(D.problems.map(x=>x.p))];
+  return `<div class="tools"><select id="filter">${[['all','Everything'],['month','This month'],['todo','Not done'],['star','Starred for revision']].map(([v,t])=>`<option value="${v}" ${filter===v?'selected':''}>${t}</option>`).join('')}</select></div>
+  <p class="note">${link('https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet',"Striver's A2Z sheet")} (takeUforward): ${D.problems.length} lessons and problems in sheet order. Titles open LeetCode where the sheet links it, otherwise the article or video. Some articles may need a takeUforward plan.</p>`+
+  secs.map(p=>{const all=D.problems.filter(x=>x.p===p);
+    const month=nowKey<'2027-01'?'2027-01':nowKey;
+    const list=all.filter(x=>filter==='all'||(filter==='month'?x.m===month:filter==='todo'?!S.done['q:'+x.id]:S.star[x.id]));
+    if(!list.length&&filter!=='all') return '';
+    const first=label(all[0].m), last=label(all[all.length-1].m);
+    let sub=null;
+    return `<details data-pat="${esc(p)}" ${open.has(p)?'open':''}><summary>${esc(p)} <span class="note">${first===last?first:first+' to '+last} · ${cnt(probKeys(all))}/${all.length}</span></summary>${list.map(x=>{const h=x.sub!==sub?`<h3>${esc(sub=x.sub)}</h3>`:'';return h+row(x)}).join('')}</details>`}).join('')||'<p class="note">Nothing here.</p>';
 }
 function projects(){
   return D.projects.map(p=>`<h2>${esc(p.title)}</h2><div class="note">${esc(p.when)} · ${esc(p.skills)}</div>${p.steps.map((s,i)=>`<label class="step">${check(p.id+':'+i)}<span>${esc(s)}</span></label>`).join('')}`).join('');
@@ -50,7 +58,7 @@ function demand(){
   const m=D.meta;
   return `<p class="note">Keyword scan of ${m.files} documents from ${m.companies} companies. ${m.tech} companies had wording for software, data or AI roles; counts below are companies out of those ${m.tech} that mention each skill anywhere in their documents. Treat them as a guide to priority, not exact requirements.</p>`+
   D.demand.map(d=>`<details><summary>${esc(d.name)} <span class="note">${d.n} companies · ${Math.round(100*d.n/m.tech)}%</span>${bar(100*d.n/m.tech)}</summary>
-  <p>Covered in: ${d.topics.map(id=>id==='dsa'?'<a href="#dsa">DSA 150</a>':`<a href="#roadmap" data-topic="${id}">${esc(D.topics.find(t=>t.id===id).title)}</a>`).join(', ')}</p>
+  <p>Covered in: ${d.topics.map(id=>id==='dsa'?'<a href="#dsa">DSA A2Z</a>':`<a href="#roadmap" data-topic="${id}">${esc(D.topics.find(t=>t.id===id).title)}</a>`).join(', ')}</p>
   <p>${d.companies.map(c=>`<span class="tag">${esc(c)}</span>`).join('')}</p></details>`).join('')+
   `<p class="note">JD source: <a href="https://github.com/arihant1602/cramkit-placements" target="_blank" rel="noopener">CramKit placements</a>, gathered from the student-run VIT Placement Tracker 2026-27.</p>`;
 }
@@ -77,7 +85,7 @@ document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s); let el;
   if(el=q('[data-topic]')) return drawer(el.dataset.topic);
   if(q('[data-close]')) return drawer(null);
-  if(el=q('[data-dsa]')){open.clear();open.add(el.dataset.dsa);location.hash='dsa';return}
+  if(el=q('[data-dsa]')){open.clear();D.months.find(m=>m.key===el.dataset.dsa).dsa.forEach(p=>open.add(p));location.hash='dsa';return}
   if(el=q('[data-star]')){const k=el.dataset.star;S.star[k]?delete S.star[k]:S.star[k]=1;save();render();return}
   if(q('#theme')){S.theme=S.theme==='light'?'dark':'light';document.documentElement.dataset.theme=S.theme;save();return}
   if(q('#export')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='roadmap-progress.json';a.click();return}

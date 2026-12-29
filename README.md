@@ -15,3 +15,7 @@ Ticks are stored by position, so add new steps at the end of a topic's list.
 
 ## Progress
 Saved in each visitor's browser. Use the Backup tab to move it between devices.
+
+## DSA list
+Item names and links come from Striver's A2Z DSA Sheet by takeUforward
+(https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet), copied December 2026.

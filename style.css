@@ -38,3 +38,5 @@ summary{cursor:pointer;font-weight:600}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .dem{width:100%}
 .note{color:var(--mut);font-size:13px}
+h3{font-size:14px;margin:14px 0 2px;color:var(--mut)}
+.Basic{color:var(--ok)}.Core{color:var(--warn)}.Pro{color:var(--bad)}
