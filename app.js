@@ -35,6 +35,8 @@ function refresh(){
   $$('[data-n]').forEach(e=>{const g=groups[e.dataset.n],c=cnt(g);e.textContent=c+'/'+g.length;e.classList.toggle('full',c===g.length)});
   $$('[data-w]').forEach(e=>e.style.width=pct(groups[e.dataset.w])+'%');
   $$('[data-p]').forEach(e=>{const v=pct(groups[e.dataset.p]);e.style.setProperty('--p',v+'%');e.classList.toggle('full',v===100);if(e.classList.contains('big'))e.textContent=Math.round(v)+'%'});
+  $$('[data-r]').forEach(e=>{const v=pct(groups[e.dataset.r]);e.style.strokeDashoffset=100-v;e.style.opacity=v?1:0});
+  const l=$('#level');if(l){const n=xp();l.innerHTML=`<b>Level ${Math.floor(n/200)+1}</b><span>${n} XP</span><small>${200-n%200} XP to next</small>`}
   const p=$('#pace'); if(p)p.textContent=pace().join(', ');
 }
 function pace(){
@@ -83,22 +85,32 @@ const tagOf=x=>{if(!x.k.startsWith('q:'))return '<span class="pill blue">Topic</
   return `<span class="pill ${/Pro|Hard/.test(d)?'red':/Core|Medium/.test(d)?'amber':/Basic|Easy/.test(d)?'green':''}">${esc(d)}</span>`};
 function upNext(){
   const m=D.months.find(x=>x.key===sel), l=nextItems(m);
-  return l.length?`<ul>${l.map(x=>`<li class="next"><label>${check(x.k)}<span>${esc(x.text)}<small>${esc(x.from)}</small></span></label><div>${tagOf(x)}<span class="sp"></span>${link(x.a,x.k.startsWith('q:')?'Solve':'Article',x.text)}${link(x.v,'Video',x.text)}</div></li>`).join('')}</ul>`
-    :`<p class="empty">${monthKeys(m).length?'Everything in this month is done. Well done.':'Nothing scheduled. Use the month to catch up.'}</p>`;
+  return l.length?l.map((x,i)=>{const q=x.k.startsWith('q:');return `<div class="quest q${i}"><span class="tag">${q?'Problem':'Topic'} · +${q?5:10} XP</span><label>${check(x.k)}<span>${esc(x.text)}</span></label><small>${esc(x.from)}</small><div>${link(x.a,q?'Solve':'Article',x.text)}${link(x.v,'Video',x.text)}</div></div>`}).join('')
+    :`<p class="glass alldone">${monthKeys(m).length?'Every quest in this month is done. Brilliant.':'No quests this month. Use it to catch up.'}</p>`;
 }
-// A snake of month nodes, six to a row, like a dependency map.
-function map(){
-  const at=i=>{const r=Math.floor(i/6),c=i%6;return [((r%2?5-c:c)+.5)*100/6,(r+.5)*100/3-7]};
-  const pts=D.months.map((_,i)=>at(i)), now_=D.months.findIndex(x=>x.key===thisMonth);
-  const path=p=>p.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('');
-  return `<div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path(pts)}"/><path class="past" d="${path(pts.slice(0,now_+1))}"/></svg>
-  ${D.months.map((x,i)=>{const e=x.key==='elective',l=e?'Anytime':x.label.slice(0,3)+(/-01$/.test(x.key)?' '+x.key.slice(2,4):'');
-    return `<button type="button" class="node${x.key===thisMonth?' now':''}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" data-m="${x.key}" data-p="${group(monthKeys(x))}" ${x.key===sel?'aria-current="true"':''} aria-label="${esc(x.label+', '+x.title)}" title="${esc(x.title)}"><i></i><span>${l}</span></button>`}).join('')}</div>`;
+const HUES=[265,285,310,335,355,15,30,45,150,170,190,205,220,235,250,275,300,200];
+// A winding path of month "levels".
+function journey(){
+  const n=D.months.length, W=n*104, y=i=>100+Math.sin(i*1.05)*48, x=i=>i*104+52;
+  const seg=to=>D.months.slice(0,to+1).map((_,i)=>i?`C${x(i-1)+52} ${y(i-1)} ${x(i)-52} ${y(i)} ${x(i)} ${y(i)}`:`M${x(0)} ${y(0)}`).join('');
+  const at=D.months.findIndex(m=>m.key===thisMonth);
+  return `<div class="trail glass" id="months"><div class="trail-in" style="width:${W}px"><svg width="${W}" height="210" viewBox="0 0 ${W} 210" aria-hidden="true"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="${W}"><stop offset="0" stop-color="var(--a1)"/><stop offset=".5" stop-color="var(--a2)"/><stop offset="1" stop-color="var(--a3)"/></linearGradient></defs><path class="road" d="${seg(n-1)}"/><path class="dash" d="${seg(n-1)}"/>${at?`<path class="gone" d="${seg(at)}"/>`:''}</svg>
+  ${D.months.map((m,i)=>{const e=m.key==='elective';return `<button type="button" class="lvl" style="left:${x(i)}px;top:${y(i)}px;--h:${HUES[i%HUES.length]}" data-m="${m.key}" data-p="${group(monthKeys(m))}" ${m.key===sel?'aria-current="true"':''} title="${esc(m.title)}" aria-label="${esc(m.label+', '+m.title)}"><i>${e?'+':m.label.slice(0,3)}</i><span>${e?'Anytime':m.key.slice(0,4)}</span></button>`}).join('')}
+  <div class="you" style="left:${x(at)}px;top:${y(at)-58}px">You</div></div></div>`;
 }
-function skills(ts){
+const RINGS=[['Roadmap steps','--a1'],['DSA items','--a2'],['Projects','--a3']];
+const ringKeys=()=>[D.topics.filter(t=>t.month!=='elective').flatMap(stepKeys),probKeys(D.problems),D.projects.flatMap(stepKeys)];
+function orbit(){
+  const ks=ringKeys();
+  return `<div class="orbit"><svg viewBox="0 0 240 240" aria-hidden="true">${ks.map((k,i)=>{const r=104-i*24,g=group(k);return `<circle class="bg" cx="120" cy="120" r="${r}"/><circle class="fg" data-r="${g}" cx="120" cy="120" r="${r}" pathLength="100" stroke="var(${RINGS[i][1]})"/>`}).join('')}</svg><div id="level"></div></div>
+  <ul class="legend">${ks.map((k,i)=>`<li><i style="background:var(${RINGS[i][1]})"></i>${RINGS[i][0]} ${count(k)}</li>`).join('')}</ul>`;
+}
+const xp=()=>Object.keys(S.done).reduce((n,k)=>n+(k.startsWith('q:')?5:10),0);
+function bubbles(ts){
   const names=[...new Set(ts.flatMap(t=>t.tags))];
-  const l=names.map(n=>D.demand.find(d=>d.name===n)).filter(Boolean).sort((a,b)=>b.n-a.n).slice(0,6);
-  return l.length?`<section class="panel"><div class="ph"><h2>Why this month matters</h2><a href="#demand">View all</a></div><ul>${l.map(d=>`<li class="skill"><span>${esc(d.name)}<small>${d.n} companies ask for it</small></span><span class="pill ${d.n>=90?'red':d.n>=50?'amber':''}">${d.n>=90?'High':d.n>=50?'Medium':'Niche'}</span></li>`).join('')}</ul></section>`:'';
+  let l=names.map(n=>D.demand.find(d=>d.name===n)).filter(Boolean).sort((a,b)=>b.n-a.n).slice(0,7);
+  if(!l.length)return '';
+  return `<h2>Skills this month unlocks</h2><div class="bubbles glass">${l.map((d,i)=>`<button type="button" class="bub" data-skill="${esc(d.name)}" style="--s:${Math.round(72+Math.sqrt(d.n)*6)}px;--h:${HUES[(i*4)%HUES.length]};--d:${i*.4}s"><b>${d.n}</b><span>${esc(d.name)}</span></button>`).join('')}<p id="skillinfo">Bubble size shows how many companies ask for it. Tap one.</p></div>`;
 }
 function roadmap(){
   const m=D.months.find(x=>x.key===sel), ts=topicsOf(m), qs=probsOf(m), ks=monthKeys(m);
@@ -106,15 +118,24 @@ function roadmap(){
   const firstT=ts.find(t=>cnt(stepKeys(t))<t.steps.length);
   const topics=ts.map(t=>topic(t,t===firstT)).join('');
   const dsa=pats.map((p,i)=>{const l=qs.filter(x=>x.p===p),id=m.key+'|'+p;return pattern(p,l,l,{id,open:open.has(id)||(i===0&&!open.has('shut|'+id))})}).join('');
-  const stat=(t,k,note)=>`<div class="kpi"><span>${t}</span><b>${count(k)}</b>${bar(k)}<small>${note}</small></div>`;
-  const side=skills(ts);
   return `<div class="wrap">
-  <div class="title"><div><h1>${m.key==='elective'?'Anytime':esc(m.label)}: ${esc(m.title)}</h1><p>${esc(m.goal)}</p></div>
-  <div class="actions"><a class="btn" href="#dsa">All DSA problems</a><button type="button" class="btn main" id="go" ${ks.length?'':'disabled'}>Continue where I left off</button></div></div>
-  <div class="kpis">${stat('This month',ks,'topics and problems')}${stat('Roadmap steps',D.topics.filter(t=>t.month!=='elective').flatMap(stepKeys),'all months')}${stat('DSA items',probKeys(D.problems),'A2Z sheet')}${stat('Project milestones',D.projects.flatMap(stepKeys),'<span id="pace"></span>')}</div>
-  <div class="grid"><section class="panel"><div class="ph"><h2>Roadmap map</h2><span class="hint">Tap a month to open it</span></div>${map()}</section>
-  <section class="panel"><div class="ph"><h2>Up next</h2></div><div id="next">${upNext()}</div></section></div>
-  <div class="grid"><div>${ts.length?`<h2 class="sh">Topics</h2>${topics}`:''}${qs.length?`<h2 class="sh">DSA practice</h2>${dsa}`:''}${ts.length||qs.length?'':'<p class="empty">Nothing scheduled this month.</p>'}</div><div>${side}</div></div></div>`;
+  <section class="hero"><div><p class="chip" id="pace"></p><p class="big">${m.key==='elective'?'Anytime':esc(m.label)}</p><h1>${esc(m.title)}</h1><p class="goal">${esc(m.goal)}</p>
+  ${ks.length?`<div class="meter">${bar(ks)}<span>${count(ks)} this month</span></div>`:''}<div class="actions"><button type="button" class="btn main" id="go" ${ks.length?'':'disabled'}>Continue my quest</button><a class="btn" href="#dsa">DSA arena</a></div></div><div class="glass">${orbit()}</div></section>
+  <h2>Your journey <small>tap a level</small></h2>${journey()}
+  <h2>Next quests</h2><div class="quests" id="next">${upNext()}</div>
+  ${bubbles(ts)}
+  <div class="cols ${ts.length&&qs.length?'':'one'}">${ts.length?`<section><h2>Topics</h2>${topics}</section>`:''}${qs.length?`<section><h2>DSA practice</h2>${dsa}</section>`:''}</div></div>`;
+}
+function burst(x,y){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<28;i++){const e=document.createElement('i'),a=Math.random()*6.28,d=40+Math.random()*90;e.className='confetti';
+    e.style.cssText=`left:${x}px;top:${y}px;--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;background:hsl(${Math.random()*360} 95% 60%)`;document.body.append(e);setTimeout(()=>e.remove(),900)}
+}
+const PALS=['aurora','sunset','mint'];
+function palette(p){
+  if(!PALS.includes(p))p='aurora';
+  document.documentElement.dataset.pal=p;
+  $$('[data-pal-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.palPick===p));
 }
 function dsaList(){
   const q=query.trim().toLowerCase(), narrow=q||filter!=='all';
@@ -160,9 +181,6 @@ function cheer(k){
   if(view()==='roadmap'&&cnt(monthKeys(m))===monthKeys(m).length)toast(m.label+' is complete');
 }
 function relist(){$('#list').innerHTML=dsaList();refresh()}
-const isDark=()=>S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
-function theme(){const d=isDark();document.documentElement.dataset.theme=d?'dark':'light';$('#theme').textContent=d?'Light':'Dark';$('#theme').setAttribute('aria-label',`Switch to ${d?'light':'dark'} theme`)}
-
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s); let el;
   if(el=q('[data-m]')){sel=el.dataset.m;render();$(`[data-m="${sel}"]`).focus({preventScroll:true});return}
@@ -172,7 +190,9 @@ document.addEventListener('click',e=>{
     const id=t?'t|'+t.id:sel+'|'+prob.p; open.add(id);open.delete('shut|'+id);render();
     const c=$(`details.card [data-k="${CSS.escape(x.k)}"]`);c.closest('.row').scrollIntoView({block:'center',behavior:'smooth'});c.focus({preventScroll:true});return}
   if(el=q('[data-star]')){const k=el.dataset.star,on=!S.star[k];on?S.star[k]=1:delete S.star[k];save();el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);return}
-  if(q('#theme')){S.theme=isDark()?'light':'dark';save();theme();return}
+  if(el=q('[data-pal-pick]')){S.pal=el.dataset.palPick;save();palette(S.pal);return}
+  if(el=q('[data-skill]')){const d=D.demand.find(x=>x.name===el.dataset.skill);$$('.bub').forEach(b=>b.classList.toggle('on',b===el));
+    $('#skillinfo').innerHTML=`<b>${esc(d.name)}</b>: ${d.n} companies, including ${d.companies.slice(0,4).map(esc).join(', ')}. ${d.topics.map(id=>{const t=D.topics.find(t=>t.id===id);return t?`<a href="#roadmap" data-topic="${esc(id)}">${esc(t.title)}</a>`:''}).filter(Boolean).join(', ')}`;return}
   if(q('#export')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='roadmap-progress.json';a.click();return}
   if(q('#import')) return $('#file').click();
   if(el=q('#reset')){
@@ -183,13 +203,13 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.dataset.k){const k=t.dataset.k;t.checked?S.done[k]=1:delete S.done[k];save();$$(`[data-k="${CSS.escape(k)}"]`).forEach(c=>c.checked=t.checked);refresh();
-    if(t.checked)cheer(k);if($('#next'))setTimeout(()=>{if($('#next')){$('#next').innerHTML=upNext()}},450)}
+    if(t.checked){const r=t.getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2);cheer(k)}if($('#next'))setTimeout(()=>{if($('#next')){$('#next').innerHTML=upNext()}},450)}
   else if(t.id==='filter'){filter=t.value;relist()}
   else if(t.id==='file'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.done||typeof j.done!=='object')throw 0;S.done=j.done;S.star=j.star||{};save();render();notice('Progress imported.')}catch(x){notice('That file is not a progress export.')}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;relist()}});
 document.addEventListener('toggle',e=>{const p=e.target.dataset&&e.target.dataset.pat;if(!p)return;if(e.target.open){open.add(p);open.delete('shut|'+p)}else{open.delete(p);open.add('shut|'+p)}},true);
 addEventListener('hashchange',()=>{notice('');render();scrollTo(0,0)});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)theme()});
-theme();render();
+addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.glass,.card,.quest');if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.x+'px');c.style.setProperty('--my',e.clientY-r.y+'px')}});
+palette(S.pal);render();
 })();
